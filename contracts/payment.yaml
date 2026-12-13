@@ -1,0 +1,49 @@
+openapi: 3.1.0
+info:
+  title: Payment service
+  version: 1.0.0
+  description: Simulated payment endpoint; no real card data or charge is processed.
+servers:
+  - url: http://localhost:8083
+tags:
+  - name: Payment
+paths:
+  /health:
+    get:
+      operationId: paymentHealth
+      summary: Check service health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+  /payments:
+    post:
+      operationId: processPayment
+      summary: Simulate a payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderId, amount, method]
+              properties:
+                orderId: {type: string}
+                amount: {type: number, exclusiveMinimum: 0}
+                method: {type: string, enum: [card]}
+      responses:
+        '200':
+          description: Simulated payment accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, transactionId]
+                properties:
+                  status: {type: string, enum: [accepted]}
+                  transactionId: {type: string}
+        '400':
+          description: Invalid payment request

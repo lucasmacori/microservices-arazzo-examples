@@ -1,0 +1,67 @@
+arazzo: 1.1.0
+info:
+  title: Demo shop journeys
+  summary: Orchestrate a product lookup, cart addition and simulated payment.
+  version: 1.0.0
+sourceDescriptions:
+  - name: catalog
+    url: ../contracts/catalog.yaml
+    type: openapi
+  - name: cart
+    url: ../contracts/cart.yaml
+    type: openapi
+  - name: payment
+    url: ../contracts/payment.yaml
+    type: openapi
+workflows:
+  - workflowId: checkout-demo
+    summary: Look up a product, add it to the cart, then simulate payment
+    inputs:
+      type: object
+      required: [productId, quantity, orderId]
+      properties:
+        productId: {type: string, default: p-001}
+        quantity: {type: integer, default: 2, minimum: 1}
+        orderId: {type: string, default: order-demo-001}
+    steps:
+      - stepId: read-product
+        operationId: $sourceDescriptions.catalog.getProduct
+        parameters:
+          - name: productId
+            in: path
+            value: $inputs.productId
+        successCriteria:
+          - condition: $statusCode == 200
+        outputs:
+          productId: $response.body#/id
+          productName: $response.body#/name
+          unitPrice: $response.body#/price
+      - stepId: add-item
+        operationId: $sourceDescriptions.cart.addToCart
+        requestBody:
+          contentType: application/json
+          payload:
+            productId: $steps.read-product.outputs.productId
+            quantity: $inputs.quantity
+        successCriteria:
+          - condition: $statusCode == 201
+          - condition: $response.body#/total > 0
+        outputs:
+          cartTotal: $response.body#/total
+      - stepId: pay-order
+        operationId: $sourceDescriptions.payment.processPayment
+        requestBody:
+          contentType: application/json
+          payload:
+            orderId: $inputs.orderId
+            amount: $steps.add-item.outputs.cartTotal
+            method: card
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/status == 'accepted'
+        outputs:
+          transactionId: $response.body#/transactionId
+    outputs:
+      productName: $steps.read-product.outputs.productName
+      chargedAmount: $steps.add-item.outputs.cartTotal
+      transactionId: $steps.pay-order.outputs.transactionId

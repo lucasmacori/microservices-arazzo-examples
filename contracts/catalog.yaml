@@ -1,0 +1,66 @@
+openapi: 3.1.0
+info:
+  title: Catalog service
+  version: 1.0.0
+  description: Read-only product catalogue used by the demo shop.
+servers:
+  - url: http://localhost:8081
+tags:
+  - name: Catalog
+paths:
+  /health:
+    get:
+      operationId: catalogHealth
+      summary: Check service health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+  /products:
+    get:
+      operationId: listProducts
+      summary: List demo products
+      responses:
+        '200':
+          description: Product list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+  /products/{productId}:
+    get:
+      operationId: getProduct
+      summary: Get a product
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Product found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          description: Product not found
+components:
+  schemas:
+    Product:
+      type: object
+      required: [id, name, price]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        price: {type: number, format: double}
