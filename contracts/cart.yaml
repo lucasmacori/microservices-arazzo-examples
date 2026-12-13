@@ -1,0 +1,53 @@
+openapi: 3.1.0
+info:
+  title: Cart service
+  version: 1.0.0
+  description: Adds products to a lightweight in-memory cart, validating items with Catalog.
+servers:
+  - url: http://localhost:8082
+tags:
+  - name: Cart
+paths:
+  /health:
+    get:
+      operationId: cartHealth
+      summary: Check service health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+  /cart/items:
+    post:
+      operationId: addToCart
+      summary: Add a product to the cart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, quantity]
+              properties:
+                productId: {type: string}
+                quantity: {type: integer, minimum: 1}
+      responses:
+        '201':
+          description: Item accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [productId, quantity, total]
+                properties:
+                  productId: {type: string}
+                  quantity: {type: integer}
+                  total: {type: number, format: double}
+        '400':
+          description: Invalid item
+        '404':
+          description: Unknown product
+        '502':
+          description: Catalog service unavailable
